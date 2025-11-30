@@ -29,7 +29,11 @@
                 <option value="window">Window Matching (Fast)</option>
                 <option value="scanline">Scanline DP (Smooth)</option>
                 <option value="sgm_standard">SGM (Standard)</option>
-                <option value="sgm_lrc" selected>SGM + LRC (Ultra)</option>
+                <option value="sgm_lrc">SGM + LRC (Ultra)</option>
+                <option value="graph_cut">Graph Cut (Pixel Perfect)</option>
+                <option value="webgl" selected>
+                  WebGL Global (Perfect & Fast)
+                </option>
               </select>
             </div>
             <div>
@@ -205,12 +209,29 @@
           </p>
         </div>
 
-        <div id="desc-sgm_lrc" class="algo-desc active">
+        <div id="desc-sgm_lrc" class="algo-desc">
           <h4>Algorithm: SGM + LRC (Ultra)</h4>
           <p>
             Runs SGM twice (Forward and Reverse) and compares the results.
             Pixels that don't match are removed and filled in, resulting in the
             cleanest possible image.
+          </p>
+        </div>
+
+        <div id="desc-graph_cut" class="algo-desc">
+          <h4>Algorithm: Graph Cuts (Alpha-Expansion)</h4>
+          <p>
+            Solves for the global energy minimum of the entire image at once.
+            Maximizes edge sharpness and surface smoothness simultaneously.
+            <strong>Warning: Very Slow.</strong> Best for final quality.
+          </p>
+        </div>
+
+        <div id="desc-webgl" class="algo-desc active">
+          <h4>Algorithm: WebGL Global Optimization</h4>
+          <p>
+            Runs an iterative physics-based energy minimization on the GPU.
+            Achieves pixel-perfect edges and smooth surfaces in milliseconds.
           </p>
         </div>
       </div>

@@ -157,7 +157,16 @@ function updateUI() {
       .getElementById("dpControls")
       .classList.toggle("hidden", m === "window");
   }
-  ["window", "scanline", "sgm_standard", "sgm_lrc"].forEach((k) => {
+
+  // Update description visibility list
+  [
+    "window",
+    "scanline",
+    "sgm_standard",
+    "sgm_lrc",
+    "graph_cut",
+    "webgl",
+  ].forEach((k) => {
     const el = document.getElementById(`desc-${k}`);
     if (el) el.classList.toggle("active", ui.algoMode.value === k);
   });
