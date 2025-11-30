@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stereogram Solver</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <div class="header-section">
+        <h1>Stereogram Solver</h1>
+        <h2>Upload a Magic Eye image to reveal the hidden 3D object.</h2>
+      </div>
+
+      <div class="controls-card">
+        <div class="settings-row">
+          <div class="mode-select">
+            <div>
+              <label for="algorithmMode" style="margin-bottom: 0"
+                >Algorithm</label
+              >
+              <select id="algorithmMode" style="margin-bottom: 0">
+                <option value="window">Window Matching (Fast)</option>
+                <option value="scanline">Scanline DP (Smooth)</option>
+                <option value="sgm_standard">SGM (Standard)</option>
+                <option value="sgm_lrc" selected>SGM + LRC (Ultra)</option>
+              </select>
+            </div>
+            <div>
+              <label for="processRes" style="margin-bottom: 0"
+                >Resolution</label
+              >
+              <select id="processRes" style="margin-bottom: 0">
+                <option value="1.0">Original (100%)</option>
+                <option value="0.75">High (75%)</option>
+                <option value="0.5" selected>Medium (50%)</option>
+                <option value="0.25">Low (25%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="auto-toggle">
+            <label for="autoModeSwitch">
+              <input
+                type="checkbox"
+                role="switch"
+                id="autoModeSwitch"
+                checked
+              />
+              Full Auto Tuning
+            </label>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div>
+            <label for="imageInput">Upload File</label>
+            <input type="file" id="imageInput" accept="image/*" />
+          </div>
+          <div>
+            <label for="urlInput">Or Paste Image URL</label>
+            <div role="group">
+              <input
+                type="text"
+                id="urlInput"
+                placeholder="https://example.com/image.jpg"
+              />
+              <button id="loadUrlBtn">Load</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manual Controls -->
+        <div id="manualControls" class="hidden">
+          <hr />
+          <h5>Manual Tuning</h5>
+
+          <div id="windowControls">
+            <div class="grid">
+              <div>
+                <label for="sharpness">Window Sharpness</label>
+                <input type="range" id="sharpness" min="1" max="6" value="4" />
+              </div>
+              <div>
+                <label for="denoiseLevel">Denoising</label>
+                <select id="denoiseLevel">
+                  <option value="0">None</option>
+                  <option value="1">Low</option>
+                  <option value="2" selected>Medium</option>
+                  <option value="3">High</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="dpControls" class="hidden">
+            <div class="grid">
+              <div>
+                <label for="smoothPenalty">Smoothness Penalty</label>
+                <input
+                  type="range"
+                  id="smoothPenalty"
+                  min="5"
+                  max="100"
+                  value="20"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div>
+              <label for="minShift">Min Shift (px)</label>
+              <input type="range" id="minShift" min="10" max="300" value="40" />
+              <small id="minShiftVal">40</small>
+            </div>
+            <div>
+              <label for="maxShift">Max Shift (px)</label>
+              <input
+                type="range"
+                id="maxShift"
+                min="20"
+                max="400"
+                value="140"
+              />
+              <small id="maxShiftVal">140</small>
+            </div>
+          </div>
+        </div>
+
+        <hr />
+        <button id="solveBtn" aria-busy="false" disabled>
+          Reveal Hidden 3D
+        </button>
+
+        <div id="progressSection" class="progress-section">
+          <progress id="progressBar" value="0" max="100"></progress>
+          <div class="progress-meta">
+            <span id="progressText">Initializing...</span>
+            <span id="etaText">ETA: --</span>
+          </div>
+        </div>
+        <small
+          id="statusMessage"
+          style="
+            display: block;
+            margin-top: 10px;
+            text-align: center;
+            min-height: 1.5em;
+            color: var(--muted-color);
+          "
+        >
+          Waiting for image...
+        </small>
+      </div>
+
+      <div class="canvas-container">
+        <article>
+          <header>Original Image</header>
+          <canvas id="sourceCanvas"></canvas>
+        </article>
+        <article>
+          <div class="toolbar">
+            <header style="margin-bottom: 0">Depth Map Result</header>
+            <button id="invertBtn" class="outline">Invert Depth</button>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="resultCanvas"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <div class="explanation">
+        <h3>How It Works</h3>
+
+        <div id="desc-window" class="algo-desc">
+          <h4>Algorithm: Window Matching</h4>
+          <p>
+            Treats each pixel independently using local comparisons. Fast but
+            noisy.
+          </p>
+        </div>
+
+        <div id="desc-scanline" class="algo-desc">
+          <h4>Algorithm: Scanline Dynamic Programming</h4>
+          <p>
+            Optimizes entire horizontal lines at once. Finds the optimal path of
+            depth that balances color matching with smoothness. Produces clean
+            horizontal surfaces but may streak vertically.
+          </p>
+        </div>
+
+        <div id="desc-sgm_standard" class="algo-desc">
+          <h4>Algorithm: Standard SGM</h4>
+          <p>
+            Semi-Global Matching aggregating 4 directions (Left, Right, Up,
+            Down). Enforces vertical and horizontal consistency for sharp
+            shapes.
+          </p>
+        </div>
+
+        <div id="desc-sgm_lrc" class="algo-desc active">
+          <h4>Algorithm: SGM + LRC (Ultra)</h4>
+          <p>
+            Runs SGM twice (Forward and Reverse) and compares the results.
+            Pixels that don't match are removed and filled in, resulting in the
+            cleanest possible image.
+          </p>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
